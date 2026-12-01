@@ -35,7 +35,7 @@ We first aimed to understand the distributions of the data we collected. We desi
 
 The dataset generated from the systematic review of TB prevalence will be used to examine the differences in TB prevalence across gender (male:female) and HIV status (HIV positive: HIV negative) strata. In order to replicate these analyses, run `sexMetaAnalysis.Rmd` and `hivMetaAnalysis.Rmd` using the `fullDataClean.rds` datafile. Each of these files will call a helper function in `code/bacterialPositiveIndicator.R` to filter the dataset to the 102 surveys that report sex-stratified bacteriologically confirmed TB prevalence estimates or the 17 surveys that report HIV-status stratified bacteriologically confirmed TB prevalence estimates, respectively.
 
-A similar meta-analysis was built upon the same `fullDataClean.rds` datafile to examine the differences in TB prevalence across urban vs. rural survey locations. The code for this analysis can be found on its own [repository](https://github.com/petermacp/urban-to-rural). 
+A similar meta-analysis was built upon the same `fullDataClean.rds` datafile to examine the differences in TB prevalence across urban vs. rural survey locations. The code for this analysis can be found on its own [repository](https://github.com/petermacp/urban-to-rural). Find the associated manuscript [here](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004779).
 
 ## Repository structure
 - `code/` helper functions
