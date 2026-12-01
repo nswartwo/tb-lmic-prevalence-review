@@ -3,7 +3,7 @@
 Analytic code for meta-analyses associated with a systematic review of tuberculosis (TB) prevalence in low- and middle-income countries (LMICs). 
 
 ## If you use the codes in this repository, please cite the relevant papers: 
--  **TB prevalence by sex**: ["Differences in Tuberculosis Prevalence by Sex Over 1993-2025: A Systematic Review and Meta-Analysis"](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5466740) 
+-  **TB prevalence by sex**: ["Differences in Tuberculosis Prevalence by Sex Over 1993-2025: A Systematic Review and Meta-Analysis"](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1005114) 
 -  **TB prevalence by participant HIV status**: ["Differences in tuberculosis prevalence among people living with and without HIV in low-and-middle-income countries: A systematic review and meta-analysis"](https://www.medrxiv.org/content/10.64898/2026.04.20.26351343v1)
 
 ## Project description
