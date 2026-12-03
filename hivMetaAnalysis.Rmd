@@ -124,7 +124,7 @@ cleanHivDF0 <- bactPostIndicator("hiv") %>%
 meanLag <- round(mean(cleanHivDF0$publication.year - cleanHivDF0$study.end.year, na.rm=TRUE))
 ```
 
-### Look at the data distribution
+### Look at the distribution across countries
 
 Figure of countries of all identified surveys
 
@@ -134,24 +134,30 @@ nCountryAll <- allHIV %>%
     mutate(n=as.factor(n))
 
 world_map <- map_data("world")
-world_map <- world_map[world_map$region != "Antarctica", ]
+
+world_map <- world_map[!world_map$region %in% c("Antarctica", "Spain", "Portugal"), ]
+world_map <- world_map %>% filter(long > -20, 
+                                          long < 119, 
+                                  lat > -35,
+                                  lat < 38)
 
 nCountryMap <- left_join(world_map, nCountryAll %>% rename(region=study.country), by="region")
 
-ggplot(nCountryMap, aes(x=long, y=lat)) +
+allHivWorld <- ggplot(nCountryMap, aes(x=long, y=lat)) +
     geom_polygon(aes(group = region, subgroup = group), 
-                 fill="lightgrey")  +
+                 fill="grey95")  +
     geom_polygon(aes(group = region, subgroup = group,
-                     fill = n), colour = "white")  +
-    scale_fill_manual(values= c("lightblue", "dodgerblue3", "blue4"),
+                     fill = n), colour = "grey20", size=0.5)  +
+    scale_fill_manual(values= c("lightblue3", "dodgerblue3", "blue4"),
                       name = "Number of\nprevalence surveys",
                       na.translate = FALSE) +
-    theme_void() + theme(legend.position = "inside",
-                         legend.position.inside = c(.47,.35))
+    theme_void(base_size = 18) + theme(legend.position = "inside",
+                         legend.position.inside = c(.15,.27), 
+                         legend.key.size = unit(1, "cm")); allHivWorld
 
 
-# ggsave(here("output/HIV/allHivWorld.png"), plot=last_plot(), 
-#        width = 15, height = 8.5, units = "in")
+ggsave(here("output/HIV/allHivWorld.png"), plot=last_plot(),
+       width = 11, height = 8.5, units = "in")
 ```
 
 ## Step 2: Create a tidy dataset of relevant variables for modeling. 
@@ -535,8 +541,9 @@ ggplot(nCountryMap, aes(x=long, y=lat)) +
     scale_fill_manual(values= c("lightblue", "dodgerblue3", "darkblue"), 
                       name = "Number of\nprevalence surveys",
                       na.translate = FALSE) +
-    theme_void() + theme(legend.position = "none",
-                         legend.position.inside = c(.3,.4))
+    theme_void(base_size = 50) + theme(legend.position = "left",
+                                       #legend.position.inside = c(1,1), 
+                                       legend.key.size = unit(4, "cm"))
 
 
 # ggsave(here("output/HIV/hivWorld.png"), plot=last_plot(), width = 15, height = 8.5, units = "in")
@@ -567,26 +574,38 @@ studyYearPlotDF <- bactModelHivDFAll %>%
         pr_empirical = p_hivpos_empirical / p_hivneg_empirical
     ) 
 
-ggplot(data = studyYearPlotDF, 
+ggplot(data = studyYearPlotDF %>% 
+           mutate(study.country = ifelse(study.country == "South Africa", 
+                                         "\nSouth\nAfrica",
+                                         study.country),
+                  study.country = ifelse(study.country == "Malawi", 
+                                         "             Malawi",
+                                         study.country),
+                  study.country = ifelse(study.country == "Zambia", 
+                                         "Zambia                 \n",
+                                         study.country)), 
        aes(x=study.end.year, 
            y=pr_empirical)) + 
-    geom_point(aes(color=natRep, shape=IncExc), size = 3) +
-    geom_text(aes(label=study.country), size = 4, nudge_y = -0.15) +
+    geom_point(aes(color=natRep, shape=IncExc), size = 5) +
+    geom_text(aes(label=study.country), size = 5, nudge_y = -0.18) +
     geom_hline(aes(yintercept=1), linetype = "dashed") +
     theme_minimal(base_size = 20) + theme(
-        legend.position = c(.80, .90),
-        legend.background = element_rect(fill="white"),
+        legend.position = c(.80, .87),
+        legend.background = element_rect(fill="white", color="white"),
         legend.title = element_blank(),
         panel.grid.minor = element_blank(),
         panel.grid.major = element_blank()) +
     guides(color=guide_legend(nrow=2), shape=guide_legend(nrow=2))+
     ylab("Empirical HIV+ / HIV- prevalence ratio") + xlab("Study end year") +
-    scale_color_manual(values = c("darkblue", "darkorange")) +
-    scale_y_continuous(breaks=seq(0,9,1)) +
+    scale_color_manual(values = c("purple4", "coral")) +
+    scale_y_continuous(breaks=seq(0,9,1)) + expand_limits(x=2004.5) + 
     scale_x_continuous(breaks=seq(2005,2022,1)) -> timePlot
 
 ggsave(plot = timePlot, "output/HIV/time-plot.png", height = 8.5, width=13.5, units = "in")
 
+library(patchwork)
+allHivWorld / timePlot -> x 
+ggsave(plot = x, "output/HIV/figure1.png", height = 16.5, width=13, units = "in")
 
 ```
 
@@ -684,6 +703,7 @@ empirical_prev <- bactModelHivDF %>%
 
 ```
 
+## Forest plot
 Bring estimates from study model together to make a forest plot for the manuscript.
 
 ```{r, echo=FALSE, warning = FALSE, message=FALSE, fig.width = 20, fig.height = 28}
@@ -774,36 +794,42 @@ empirical_prev_labels <- left_join(empirical_prev, survey_sum) %>%
 forestRatio <- ggplot(forestDF_plot) +
     geom_hline(yintercept = 1, linetype = "dashed", colour = "black") +
     geom_point(data = empirical_prev_labels,
-               aes(x = display_label, y = pr_empirical, color=type), 
-               alpha=0.85, size = 3) +
-    geom_point(aes(x = display_label, y = hivRatio, fill=type),
-                       size = 2) +
+               aes(x = display_label, y = pr_empirical, color=type, shape=type), 
+               size = 3) +
+    geom_point(aes(x = display_label, y = hivRatio, color=type, shape=type),
+                       size = 3) +
     geom_segment(aes(x=display_label, xend=display_label, 
-                     y = .lower, yend = .upper), color="black") +
+                     y = .lower, yend = .upper), color="black", size=1) +
     coord_flip() +
     # facet_grid(facet_group ~ ., scales = "free", space = "free") +
-    scale_color_manual(values = myPal[c(2,1)]) +
-    scale_y_log10(
-        breaks = c(0.25, 0.5, 1, 2, 4),
-        labels = c("0.25", "0.5", "1", "2", "4"),
+    scale_color_manual(values = myPal[c(1,2)]) +
+    scale_shape_manual(values = c(16, 15)) +
+    scale_y_continuous(
+        breaks = c(0:10)
+        # labels = c("0", "1", "2", "4", "6","8", "10"),
     ) +
     # scale_x_discrete(labels = label_wrap(30)) + 
     labs(
         x = NULL,
         y = "Risk ratio of bacteriologically-confirmed TB prevalence among PLWH compared to PLWoH"
     ) +
-    theme_minimal(base_size = 30)  + 
+    expand_limits(x=c(0,14), y=c(0,10)) +
+    theme_minimal(base_size = 16)  + 
     theme(axis.line.y = element_blank(),
           axis.ticks.y= element_blank(),
           axis.text.y= element_blank(),
           axis.title.x= element_text(size=18), 
           axis.text.x = element_text(size=14),
+          panel.grid.minor.y = element_blank(),
           axis.title.y= element_blank(), 
           strip.text.y = element_blank(),
           strip.background = element_blank(),
-          legend.position = "bottom", 
-          legend.text = element_text(size=16), 
-          legend.title=element_blank()); forestRatio
+          legend.position = "bottom",
+          legend.text = element_text(size=16),
+          legend.title=element_blank(),
+          legend.margin = margin(t = 0, unit='cm'),
+          legend.box="vertical") + 
+      guides(shape = guide_legend(nrow = 2)); forestRatio
 
 ###############################################################################
 ###############################################################################
@@ -841,7 +867,10 @@ p_right <- forestDF_plot1 %>%
         legend.box.margin=margin(-10,-10,-6,-10),
         panel.spacing = unit(0.18, "cm")
         # plot.margin = unit(c(.1, .7, 0, .1), "cm")
-    ) 
+    ) + expand_limits(y=c(0,15)) +
+    annotate("text", x = 1, y = 14, label = "PLWH/PLWoH\nrisk ratio", 
+             hjust=0, size =4, fontface="bold")  
+
 
 ###############################################################################
 ###############################################################################
@@ -879,7 +908,7 @@ p_left <- forestDF_plot2 %>%
               hjust = 0,
               fontface = ifelse(forestDF_plot2$figure.id.yr == "Overall", "bold", "plain")
     ) +
-    theme_minimal(base_size = 16) + expand_limits(x=c(0,1))+
+    theme_minimal(base_size = 16) + expand_limits(x=c(0,1), y=c(0,15))+
     theme(
         strip.text.y = element_blank(),
         strip.background = element_blank(),
@@ -898,16 +927,19 @@ p_left <- forestDF_plot2 %>%
         legend.box.margin=margin(-10,-10,-6,-10),
         # panel.spacing = unit(0.18, "cm"),
         plot.margin = unit(c(.1, .7, 0, .1), "cm"), 
-        axis.text.y = ggtext::element_markdown(hjust = 1), 
+        axis.text.y = ggtext::element_markdown(hjust = 1, face = "bold", color="black"), 
         axis.title.y=element_blank()
-    ); p_left
+    ) + 
+    annotate("text", x = 0, y = 14, label = "Participants living with HIV\n/ Total participants", hjust=0, size =4, fontface="bold"); p_left
 
 
 layout <- c(
     area(t = 0, l = 0, b = 30, r = 3), # left plot, starts at the top of the page (0) and goes 30 units down and 3 units to the right
-    area(t = 1.2, l = 3, b = 30, r = 9), # middle plot starts a little lower (t=1) because there's no title. starts 1 unit right of the left plot (l=4, whereas left plot is r=3), goes to the bottom of the page (30 units), and 6 units further over from the left plot (r=9 whereas left plot is r=3)
+    area(t = 3.1, l = 3, b = 30, r = 9), # middle plot starts a little lower (t=1) because there's no title. starts 1 unit right of the left plot (l=4, whereas left plot is r=3), goes to the bottom of the page (30 units), and 6 units further over from the left plot (r=9 whereas left plot is r=3)
     area(t = 0, l = 9, b = 30, r = 11) # right most plot starts at top of page, begins where middle plot ends (l=9, and middle plot is r=9), goes to bottom of page (b=30), and extends two units wide (r=11)
 )
+
+
 # final plot arrangement
 finalForestPlot <- p_left + forestRatio+ p_right + plot_layout(design = layout)
 
